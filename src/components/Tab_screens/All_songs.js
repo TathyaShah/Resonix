@@ -28,7 +28,7 @@ import Share from 'react-native-share';
 import RNFS from 'react-native-fs';
 
 const All_songs = (props) => {
-  const { fetechAllSongs } = useContext(AppContext);
+  const { fetechAllSongs, fetchMoreSongs } = useContext(AppContext);
   const dispatch = useDispatch()
   const Songs = useSelector((state) => state.allSongsReducer);
   const selectedItem = useSelector((state) => state.selectedSongReducer);
@@ -97,6 +97,19 @@ const All_songs = (props) => {
     let count = Songs.length;
     setSongsCount(count);
   }, [Songs]);
+
+  const isFetchingMoreRef = useRef(false);
+
+  const handleEndReached = () => {
+    if (isFetchingMoreRef.current) return;
+    isFetchingMoreRef.current = true;
+    // ask App context to append next chunk
+    if (typeof fetchMoreSongs === 'function') fetchMoreSongs();
+    // simple throttle to avoid rapid repeated calls
+    setTimeout(() => {
+      isFetchingMoreRef.current = false;
+    }, 800);
+  };
 
 
 
@@ -404,6 +417,8 @@ const All_songs = (props) => {
             renderItem={renderItem}
             keyExtractor={(item, index) => index.toString()}
             showsVerticalScrollIndicator={false}
+            onEndReached={handleEndReached}
+            onEndReachedThreshold={0.5}
           />
         </View>
       </View>

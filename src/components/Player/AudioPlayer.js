@@ -38,9 +38,39 @@ const AudioPlayer = () => {
     const isSongPlaying = useSelector((state) => state.isSongPlaying);
     const [position, setPosition] = useState(0);
     const [duration, setDuration] = useState(0);
+    const [playerInitialized, setPlayerInitialized] = useState(false);
     const navigation = useNavigation();
     const isDarkMode = useColorScheme() === 'dark';
     const [isFavSong, setFavSong] = useState(false);
+
+    const ensurePlayerInitialized = async () => {
+        if (playerInitialized) {
+            return;
+        }
+        try {
+            await TrackPlayer.getState();
+            setPlayerInitialized(true);
+        } catch (e) {
+            if (e && e.message && e.message.includes('already been initialized')) {
+                setPlayerInitialized(true);
+                return;
+            }
+            try {
+                await TrackPlayer.setupPlayer();
+                setPlayerInitialized(true);
+            } catch (setupErr) {
+                if (
+                    setupErr &&
+                    setupErr.message &&
+                    setupErr.message.includes('already been initialized')
+                ) {
+                    setPlayerInitialized(true);
+                } else {
+                    console.error('Error setting up TrackPlayer:', setupErr);
+                }
+            }
+        }
+    };
 
     // theme
     const themeColor = isDarkMode ? Colors.white : Colors.black;
@@ -55,10 +85,15 @@ const AudioPlayer = () => {
     };
     useEffect(() => {
         const updatePosition = async () => {
-            const pos = await TrackPlayer.getPosition();
-            const dur = await TrackPlayer.getDuration();
-            setPosition(pos);
-            setDuration(dur);
+            try {
+                await ensurePlayerInitialized();
+                const pos = await TrackPlayer.getPosition();
+                const dur = await TrackPlayer.getDuration();
+                setPosition(pos);
+                setDuration(dur);
+            } catch (err) {
+                // ignore initialization errors here
+            }
         };
 
         updatePosition();
@@ -82,25 +117,40 @@ const AudioPlayer = () => {
 
     };
     const handleNextSong = async () => {
-        await TrackPlayer.skipToNext();
-        await TrackPlayer.play();
-        dispatch(setIsSongPlaying(true));
+        try {
+            await ensurePlayerInitialized();
+            await TrackPlayer.skipToNext();
+            await TrackPlayer.play();
+            dispatch(setIsSongPlaying(true));
+        } catch (err) {
+            console.error('Next song failed:', err);
+        }
     };
 
     const handlePreviousSong = async () => {
-        await TrackPlayer.skipToPrevious();
-        await TrackPlayer.play();
-        dispatch(setIsSongPlaying(true));
+        try {
+            await ensurePlayerInitialized();
+            await TrackPlayer.skipToPrevious();
+            await TrackPlayer.play();
+            dispatch(setIsSongPlaying(true));
+        } catch (err) {
+            console.error('Previous song failed:', err);
+        }
     };
 
     const playPause = async () => {
-        if (selected && isSongPlaying === true) {
-            await TrackPlayer.pause();
-            dispatch(setIsSongPlaying(false));
-        }
-        else {
-            await TrackPlayer.play();
-            dispatch(setIsSongPlaying(true));
+        try {
+            await ensurePlayerInitialized();
+            if (selected && isSongPlaying === true) {
+                await TrackPlayer.pause();
+                dispatch(setIsSongPlaying(false));
+            }
+            else {
+                await TrackPlayer.play();
+                dispatch(setIsSongPlaying(true));
+            }
+        } catch (err) {
+            console.error('playPause failed:', err);
         }
     }
 

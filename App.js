@@ -12,9 +12,9 @@ import {
   useColorScheme,
 } from 'react-native';
 import TrackPlayer from 'react-native-track-player';
-import { setAllSongs } from './src/redux/action';
-import { getAll } from 'react-native-get-music-files';
-import { useDispatch } from 'react-redux'
+import {setAllSongs} from './src/redux/action';
+import {getAll} from 'react-native-get-music-files';
+import {useDispatch} from 'react-redux'
 import FavouritesSongs from './src/components/Tab_screens/favsongs';
 import AddToFavourites from './src/components/Audio_screens/AddToFavourite';
 import SearchMusic from './src/components/Audio_screens/AudioSearch';
@@ -40,9 +40,31 @@ const App = () => {
   useEffect(() => {
     const initializePlayer = async () => {
       try {
-      await TrackPlayer.setupPlayer();
-      } catch (error) {
-        console.error('Failed to initialize TrackPlayer', error);
+        // check state first—getState may throw if player not set up
+        await TrackPlayer.getState();
+      } catch (e) {
+        if (
+          !(
+            e &&
+            e.message &&
+            e.message.includes('already been initialized')
+          )
+        ) {
+          try {
+            await TrackPlayer.setupPlayer();
+          } catch (error) {
+            // ignore duplicate initialization error
+            if (
+              !(
+                error &&
+                error.message &&
+                error.message.includes('already been initialized')
+              )
+            ) {
+              console.error('Failed to initialize TrackPlayer', error);
+            }
+          }
+        }
       }
     };
 
@@ -56,7 +78,7 @@ const App = () => {
         console.error('Failed to initialize favSongs:', e);
       }
     };
-    initializeFavSongs()
+    initializeFavSongs();
     initializePlayer();
 
     return () => {
@@ -107,6 +129,8 @@ const App = () => {
 
   const fetechAllSongs = async () => {
     await getAll({
+      // Use a large finite integer instead of Infinity to avoid native bridge errors
+      limit: 10,
     })
       .then((filesOrError) => {
         if (typeof filesOrError === 'string') {

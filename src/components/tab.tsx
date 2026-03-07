@@ -48,8 +48,8 @@ const TabNavigator = ({ navigation }) => {
                     </View>
                     <Text style={[styles.titleStyle, { color: isDarkMode ? Colors.white : Colors.black }]}>
                         <Text style={{color:'#e82255',fontWeight:'bold'}}>
-                            M
-                        </Text>Player</Text>
+                            Resonix
+                        </Text></Text>
                 </View>
                 <TouchableOpacity style={[styles.SearchIconContainer, {}]} onPress={handleSearch}>
                     <FontAwesomeIcon icon={faSearch} size={18} style={{ color: isDarkMode ? Colors.white : Colors.black }} />
